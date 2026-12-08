@@ -14,13 +14,14 @@ model-repository/
       model.onnx        # the actual weights (NOT committed — see below)
 ```
 
-Three example detectors are provided:
+Four example detectors are provided:
 
 | Model    | Backend     | Post-processing        | Notes                                   |
 | -------- | ----------- | ---------------------- | --------------------------------------- |
 | `yolov8` | onnxruntime | client-side NMS        | Raw head output `[84, 8400]`            |
 | `yolo26` | onnxruntime | none (NMS-free/end2end)| Emits final detections `[300, 6]`       |
 | `yolo26_u8` | onnxruntime | none (NMS-free/end2end)| `yolo26` with a UINT8 0..255 input (4x smaller requests) |
+| `yolov8_u8` | onnxruntime | client-side NMS        | `yolov8` with a UINT8 0..255 input and FP16 output (4x smaller requests, 2x smaller responses) |
 
 ## Model weights are not committed
 

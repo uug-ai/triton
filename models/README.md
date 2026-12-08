@@ -16,17 +16,30 @@ pip install -r requirements.txt
 python export_yolov8.py   # -> ../model-repository/yolov8/1/model.onnx
 python export_yolo26.py   # -> ../model-repository/yolo26/1/model.onnx
 python add_uint8_input.py ../model-repository/yolo26/1/model.onnx \
-  ../model-repository/yolo26_u8/1/model.onnx
+  ../model-repository/yolo26_u8/1/model.onnx --image bus.jpg
+python add_uint8_input.py ../model-repository/yolov8/1/model.onnx \
+  ../model-repository/yolov8_u8/1/model.onnx --fp16-output --image bus.jpg
+python check_model_config.py ../model-repository/*/
 ```
 
 `add_uint8_input.py` gives an exported model a UINT8 0..255 image input by
 adding `Cast` and `Div(255)` in front of the graph, then checks with
 onnxruntime that its outputs match the FP32 model. Clients send 1.2 MB instead
-of 4.9 MB per 640x640 frame.
+of 4.9 MB per 640x640 frame. `--fp16-output` also casts the outputs to FP16,
+which halves the response (raw YOLOv8: 2.8 MB to 1.4 MB). Pass `--image` with
+a real photo: random noise barely triggers any class score, so it checks
+little. The models image uses Ultralytics' `bus.jpg`.
 
-Each script accepts `--weights`, `--imgsz` and `--opset` (run with `-h` for
-details). After exporting, verify the tensor names/shapes match the model's
-`config.pbtxt`:
+`check_model_config.py` checks every model against its `config.pbtxt`: the
+tensor names, types and shapes, and the real output shapes after one run on
+CPU. Triton won't load a mismatched model, and with strict readiness it then
+isn't Ready at all, so the models image build fails on a mismatch instead.
+
+`requirements.txt` pins Ultralytics: its exports change between releases
+(8.4.230 exported YOLO26 as a raw head instead of `[300, 6]` detections).
+
+The export scripts accept `--weights`, `--imgsz` and `--opset` (run with `-h`
+for details). To inspect a model's tensors by hand:
 
 ```bash
 polygraphy inspect model ../model-repository/yolov8/1/model.onnx
