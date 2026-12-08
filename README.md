@@ -211,12 +211,18 @@ Triton serves.
 
 ## Example models
 
-Two example detectors ship in [`model-repository/`](model-repository):
+Three example detectors ship in [`model-repository/`](model-repository):
 
-| Model    | Backend     | Output               | Post-processing   |
-| -------- | ----------- | -------------------- | ----------------- |
-| `yolov8` | onnxruntime | `[84, 8400]` (raw)   | client-side NMS   |
-| `yolo26` | onnxruntime | `[300, 6]` (end2end) | none (NMS-free)   |
+| Model       | Backend     | Input                  | Output               | Post-processing   |
+| ----------- | ----------- | ---------------------- | -------------------- | ----------------- |
+| `yolov8`    | onnxruntime | FP32, 0..1 (4.9 MB)    | `[84, 8400]` (raw)   | client-side NMS   |
+| `yolo26`    | onnxruntime | FP32, 0..1 (4.9 MB)    | `[300, 6]` (end2end) | none (NMS-free)   |
+| `yolo26_u8` | onnxruntime | UINT8, 0..255 (1.2 MB) | `[300, 6]` (end2end) | none (NMS-free)   |
+
+Sizes are per 640x640 frame. `yolo26_u8` is `yolo26` with a UINT8 image input:
+the graph casts and divides by 255 itself, so clients send 4x fewer bytes. Use
+it when requests cross a network link; the raw `yolov8` output alone is 2.8 MB
+per frame, against 7 KB for the YOLO26 models.
 
 The `config.pbtxt` files are committed; the weights are not. Generate them with
 the export scripts:
@@ -226,6 +232,8 @@ cd models
 pip install -r requirements.txt
 python export_yolov8.py   # -> model-repository/yolov8/1/model.onnx
 python export_yolo26.py   # -> model-repository/yolo26/1/model.onnx
+python add_uint8_input.py ../model-repository/yolo26/1/model.onnx \
+  ../model-repository/yolo26_u8/1/model.onnx   # checks outputs match
 ```
 
 After exporting, confirm the tensor names/shapes in each `config.pbtxt` match the

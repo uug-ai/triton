@@ -1,0 +1,45 @@
+# YOLO26 detector with a UINT8 image input.
+#
+# Same weights and outputs as ../yolo26, but the client sends the raw 0..255
+# RGB image as UINT8 (1.2 MB for 640x640) instead of FP32 scaled to 0..1
+# (4.9 MB). The graph casts and divides by 255 itself; see
+# ../../models/add_uint8_input.py, which builds yolo26_u8/1/model.onnx from
+# yolo26/1/model.onnx and checks the outputs match.
+#
+#   input  images  [batch, 3, height, width]   (UINT8, RGB, 0..255)
+#   output output0 [batch, 300, 6]  ->  x1, y1, x2, y2, score, class
+# NMS-free like yolo26. The client letterboxes frames to 640x640.
+
+name: "yolo26_u8"
+backend: "onnxruntime"
+max_batch_size: 8
+
+input [
+  {
+    name: "images"
+    data_type: TYPE_UINT8
+    dims: [ 3, -1, -1 ] # CHW, RGB, 0..255; H/W dynamic — client sends 640x640
+  }
+]
+
+output [
+  {
+    name: "output0"
+    data_type: TYPE_FP32
+    dims: [ 300, 6 ] # up to 300 dets: x1, y1, x2, y2, score, class
+  }
+]
+
+instance_group [
+  {
+    kind: KIND_GPU
+    count: 1
+  }
+]
+
+dynamic_batching {
+  preferred_batch_size: [ 4, 8 ]
+  max_queue_delay_microseconds: 100
+}
+
+version_policy: { latest: { num_versions: 1 } }
