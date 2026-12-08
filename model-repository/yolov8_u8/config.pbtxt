@@ -31,10 +31,15 @@ output [
   }
 ]
 
+# Two instances on every GPU Triton can see: while one runs a batch on the
+# GPU, the other does its input/output copies and CPU-side work, so batches
+# overlap. With one instance it was busy ~96% of the time (batches of ~4.4
+# frames, 47 ms each) while the GPU reported ~48% utilization. Each instance
+# costs a few hundred MB of GPU memory.
 instance_group [
   {
     kind: KIND_GPU
-    count: 1
+    count: 2
   }
 ]
 
