@@ -9,6 +9,18 @@
 #   input  images  [batch, 3, height, width]   (UINT8, RGB, 0..255)
 #   output output0 [batch, 300, 6]  ->  x1, y1, x2, y2, score, class
 # NMS-free like yolo26. The client letterboxes frames to 640x640.
+#
+# Runs through TensorRT (FP16) instead of plain onnxruntime CUDA: under CUDA,
+# cuDNN rebuilds the kernels of YOLO26's depthwise convolutions (one2one_cv3,
+# attn/pe) on every batch-size change, ~1.1 s each time, and dynamic batching
+# changes the batch size almost every execution. TensorRT builds one engine
+# for batches 1-8 (shape change ~11 ms, batch of 4 ~10 ms on a GTX 1660;
+# detections match CUDA FP32 within 0.015 score / 0.6 px on bus.jpg).
+#
+# The engine is built when the model loads (~5 min on a GTX 1660) and cached
+# in /engine-cache/yolo26_u8; mount a persistent volume there so restarts
+# reuse it. An engine only fits the GPU architecture and TensorRT version that
+# built it, so use a fresh cache directory when either changes.
 
 name: "yolo26_u8"
 backend: "onnxruntime"
@@ -18,7 +30,7 @@ input [
   {
     name: "images"
     data_type: TYPE_UINT8
-    dims: [ 3, -1, -1 ] # CHW, RGB, 0..255; H/W dynamic — client sends 640x640
+    dims: [ 3, 640, 640 ] # CHW, RGB, 0..255; fixed: the TensorRT profile is 640x640
   }
 ]
 
@@ -30,6 +42,8 @@ output [
   }
 ]
 
+# One instance per GPU: TensorRT is fast enough (~400+ frames/s per GPU), and
+# fewer instances means fewer engines built in parallel on the first load.
 instance_group [
   {
     kind: KIND_GPU
@@ -43,3 +57,22 @@ dynamic_batching {
 }
 
 version_policy: { latest: { num_versions: 1 } }
+
+optimization {
+  execution_accelerators {
+    gpu_execution_accelerator: [
+      {
+        name: "tensorrt"
+        parameters { key: "precision_mode" value: "FP16" }
+        parameters { key: "max_workspace_size_bytes" value: "1073741824" }
+        parameters { key: "trt_engine_cache_enable" value: "1" }
+        parameters { key: "trt_engine_cache_path" value: "/engine-cache/yolo26_u8" }
+        # One optimization profile for every batch size dynamic batching can
+        # produce (1..max_batch_size), at the fixed 640x640 input.
+        parameters { key: "trt_profile_min_shapes" value: "images:1x3x640x640" }
+        parameters { key: "trt_profile_opt_shapes" value: "images:4x3x640x640" }
+        parameters { key: "trt_profile_max_shapes" value: "images:8x3x640x640" }
+      }
+    ]
+  }
+}
