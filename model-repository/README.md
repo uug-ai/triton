@@ -14,7 +14,7 @@ model-repository/
       model.onnx        # the actual weights (NOT committed — see below)
 ```
 
-Four example detectors are provided:
+Five detectors are provided:
 
 | Model    | Backend     | Post-processing        | Notes                                   |
 | -------- | ----------- | ---------------------- | --------------------------------------- |
@@ -22,6 +22,7 @@ Four example detectors are provided:
 | `yolo26` | onnxruntime | none (NMS-free/end2end)| Emits final detections `[300, 6]`       |
 | `yolo26_u8` | onnxruntime + TensorRT FP16 | none (NMS-free/end2end)| `yolo26` with a UINT8 0..255 640x640 input (4x smaller requests); engine cached in `/engine-cache` |
 | `yolov8_u8` | onnxruntime | client-side NMS        | `yolov8` with a UINT8 0..255 input and FP16 output (4x smaller requests, 2x smaller responses) |
+| `plate_detector_u8` | onnxruntime + TensorRT FP16 | none (NMS in the graph) | hub-anpr's YOLOv9-t 384 plate detector (open-image-models), UINT8 input, batch 1; downloaded at a pinned SHA-256 |
 
 ## Model weights are not committed
 

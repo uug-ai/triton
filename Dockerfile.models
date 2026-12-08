@@ -35,6 +35,17 @@ RUN TEST_IMAGE="$(python -c 'from ultralytics.utils import ASSETS; print(ASSETS 
       model-repository/yolo26_u8/1/model.onnx --image "$TEST_IMAGE" \
     && python models/add_uint8_input.py model-repository/yolov8/1/model.onnx \
       model-repository/yolov8_u8/1/model.onnx --fp16-output --image "$TEST_IMAGE"
+# plate_detector_u8: hub-anpr's plate detector (open-image-models YOLOv9-t 384,
+# end-to-end), downloaded at a pinned SHA-256 (the same file hub-anpr bakes
+# into its image) and given a UINT8 input.
+ARG plate_detector_url=https://github.com/ankandrew/open-image-models/releases/download/assets/yolo-v9-t-384-license-plates-end2end.onnx
+ARG plate_detector_sha256=888397b96d761c89db40bc9c305838e8652660f5e282c2cadebbe8d2951a77a8
+RUN TEST_IMAGE="$(python -c 'from ultralytics.utils import ASSETS; print(ASSETS / "bus.jpg")')" \
+    && python models/download_onnx.py "${plate_detector_url}" "${plate_detector_sha256}" \
+      /build/plate_detector.onnx \
+    && python models/add_uint8_input.py /build/plate_detector.onnx \
+      model-repository/plate_detector_u8/1/model.onnx --imgsz 384 --image "$TEST_IMAGE" \
+    && rm /build/plate_detector.onnx
 # Every model must match its config.pbtxt (names, types, shapes, also at run
 # time), or Triton won't load it and won't become Ready.
 RUN python models/check_model_config.py model-repository/*/
