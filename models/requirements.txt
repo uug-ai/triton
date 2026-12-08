@@ -1,5 +1,9 @@
 # Export dependencies for the Triton example models.
-ultralytics>=8.3.0
+# Pinned: exports change between releases (8.4.230 exported yolo26 as a raw
+# [84, anchors] head instead of end-to-end [300, 6] detections, which broke
+# Triton). 8.4.92 made the bundle in production (sha-dee5a19). Bump on purpose;
+# check_model_config.py fails the build if an export stops matching.
+ultralytics==8.4.92
 onnx>=1.16.0
 onnxruntime>=1.18.0
 onnxslim>=0.1.31

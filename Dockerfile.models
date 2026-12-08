@@ -27,10 +27,17 @@ RUN pip install --no-cache-dir -r models/requirements.txt
 COPY models/ models/
 COPY model-repository/ model-repository/
 RUN python models/export_yolov8.py && python models/export_yolo26.py
-# yolo26_u8: the same YOLO26 weights with a UINT8 image input (4x smaller
-# requests). The script fails the build if its outputs differ from yolo26.
-RUN python models/add_uint8_input.py model-repository/yolo26/1/model.onnx \
-      model-repository/yolo26_u8/1/model.onnx
+# *_u8: the same weights with a UINT8 image input (4x smaller requests);
+# yolov8_u8 also returns FP16 (2x smaller responses). The script fails the
+# build if the outputs differ from the FP32 model on Ultralytics' bus.jpg.
+RUN TEST_IMAGE="$(python -c 'from ultralytics.utils import ASSETS; print(ASSETS / "bus.jpg")')" \
+    && python models/add_uint8_input.py model-repository/yolo26/1/model.onnx \
+      model-repository/yolo26_u8/1/model.onnx --image "$TEST_IMAGE" \
+    && python models/add_uint8_input.py model-repository/yolov8/1/model.onnx \
+      model-repository/yolov8_u8/1/model.onnx --fp16-output --image "$TEST_IMAGE"
+# Every model must match its config.pbtxt (names, types, shapes, also at run
+# time), or Triton won't load it and won't become Ready.
+RUN python models/check_model_config.py model-repository/*/
 
 # --- Stage 2: the bundle -----------------------------------------------------
 # busybox gives the initContainer a shell + cp; the image is otherwise just the
