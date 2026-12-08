@@ -15,7 +15,14 @@ pip install -r requirements.txt
 ```bash
 python export_yolov8.py   # -> ../model-repository/yolov8/1/model.onnx
 python export_yolo26.py   # -> ../model-repository/yolo26/1/model.onnx
+python add_uint8_input.py ../model-repository/yolo26/1/model.onnx \
+  ../model-repository/yolo26_u8/1/model.onnx
 ```
+
+`add_uint8_input.py` gives an exported model a UINT8 0..255 image input by
+adding `Cast` and `Div(255)` in front of the graph, then checks with
+onnxruntime that its outputs match the FP32 model. Clients send 1.2 MB instead
+of 4.9 MB per 640x640 frame.
 
 Each script accepts `--weights`, `--imgsz` and `--opset` (run with `-h` for
 details). After exporting, verify the tensor names/shapes match the model's

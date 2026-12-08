@@ -27,6 +27,10 @@ RUN pip install --no-cache-dir -r models/requirements.txt
 COPY models/ models/
 COPY model-repository/ model-repository/
 RUN python models/export_yolov8.py && python models/export_yolo26.py
+# yolo26_u8: the same YOLO26 weights with a UINT8 image input (4x smaller
+# requests). The script fails the build if its outputs differ from yolo26.
+RUN python models/add_uint8_input.py model-repository/yolo26/1/model.onnx \
+      model-repository/yolo26_u8/1/model.onnx
 
 # --- Stage 2: the bundle -----------------------------------------------------
 # busybox gives the initContainer a shell + cp; the image is otherwise just the
