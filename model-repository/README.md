@@ -20,7 +20,7 @@ Four example detectors are provided:
 | -------- | ----------- | ---------------------- | --------------------------------------- |
 | `yolov8` | onnxruntime | client-side NMS        | Raw head output `[84, 8400]`            |
 | `yolo26` | onnxruntime | none (NMS-free/end2end)| Emits final detections `[300, 6]`       |
-| `yolo26_u8` | onnxruntime | none (NMS-free/end2end)| `yolo26` with a UINT8 0..255 input (4x smaller requests) |
+| `yolo26_u8` | onnxruntime + TensorRT FP16 | none (NMS-free/end2end)| `yolo26` with a UINT8 0..255 640x640 input (4x smaller requests); engine cached in `/engine-cache` |
 | `yolov8_u8` | onnxruntime | client-side NMS        | `yolov8` with a UINT8 0..255 input and FP16 output (4x smaller requests, 2x smaller responses) |
 
 ## Model weights are not committed
