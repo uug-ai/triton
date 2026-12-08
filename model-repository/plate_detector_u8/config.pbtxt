@@ -1,0 +1,64 @@
+# License-plate detector for hub-anpr, with a UINT8 image input.
+#
+# open-image-models' YOLOv9-t 384 plate detector, end-to-end (NMS inside the
+# graph), as hub-anpr runs it in-process (ANPR_OCR_DETECTOR_PATH). The models
+# image downloads it at a pinned SHA-256 and adds a UINT8 input with
+# ../../models/add_uint8_input.py, which checks the outputs still match.
+#
+#   input  images  [1, 3, 384, 384]  (UINT8, RGB, 0..255; the client letterboxes
+#                                     the vehicle crop or tile, pad 114)
+#   output output0 [N, 7]            batch index, x1, y1, x2, y2, class, score
+#                                     (in the 384x384 letterboxed frame)
+#
+# The model's batch dimension is fixed at 1, so max_batch_size is 0 and there
+# is no dynamic batching; hub-anpr sends one tile per request.
+#
+# TensorRT FP16 on a GTX 1660: ~2 ms per request inside Triton (p50 2.8 ms over
+# local HTTP), vs ~8 ms with onnxruntime CUDA and 30-165 ms on CPU. On 175 real
+# frames and tiles the detections matched CPU FP32 (90/90 plates, score within
+# 0.012, IoU >= 0.97). The NMS also runs on the GPU. The engine is built when
+# the model loads (~3.5 min) and cached in /engine-cache/plate_detector_u8; see
+# ../yolo26_u8/config.pbtxt for the cache rules.
+
+name: "plate_detector_u8"
+backend: "onnxruntime"
+max_batch_size: 0
+
+input [
+  {
+    name: "images"
+    data_type: TYPE_UINT8
+    dims: [ 1, 3, 384, 384 ]
+  }
+]
+
+output [
+  {
+    name: "output0"
+    data_type: TYPE_FP32
+    dims: [ -1, 7 ] # one row per detected plate
+  }
+]
+
+instance_group [
+  {
+    kind: KIND_GPU
+    count: 1
+  }
+]
+
+version_policy: { latest: { num_versions: 1 } }
+
+optimization {
+  execution_accelerators {
+    gpu_execution_accelerator: [
+      {
+        name: "tensorrt"
+        parameters { key: "precision_mode" value: "FP16" }
+        parameters { key: "max_workspace_size_bytes" value: "1073741824" }
+        parameters { key: "trt_engine_cache_enable" value: "1" }
+        parameters { key: "trt_engine_cache_path" value: "/engine-cache/plate_detector_u8" }
+      }
+    ]
+  }
+}

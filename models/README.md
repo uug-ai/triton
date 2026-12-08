@@ -19,6 +19,10 @@ python add_uint8_input.py ../model-repository/yolo26/1/model.onnx \
   ../model-repository/yolo26_u8/1/model.onnx --image bus.jpg
 python add_uint8_input.py ../model-repository/yolov8/1/model.onnx \
   ../model-repository/yolov8_u8/1/model.onnx --fp16-output --image bus.jpg
+python download_onnx.py https://github.com/ankandrew/open-image-models/releases/download/assets/yolo-v9-t-384-license-plates-end2end.onnx \
+  888397b96d761c89db40bc9c305838e8652660f5e282c2cadebbe8d2951a77a8 plate_detector.onnx
+python add_uint8_input.py plate_detector.onnx \
+  ../model-repository/plate_detector_u8/1/model.onnx --imgsz 384 --image bus.jpg
 python check_model_config.py ../model-repository/*/
 ```
 
