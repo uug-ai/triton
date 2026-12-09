@@ -25,6 +25,8 @@ RUN CGO_ENABLED=0 go build -trimpath -tags timetzdata \
 FROM gcr.io/distroless/static:nonroot
 LABEL org.opencontainers.image.source=https://github.com/uug-ai/triton
 LABEL AUTHOR=uug-ai
+LABEL org.opencontainers.image.licenses=MIT
+COPY --from=builder /src/LICENSE /LICENSE
 COPY --from=builder /out/triton-detect /triton-detect
 USER nonroot:nonroot
 ENTRYPOINT ["/triton-detect"]

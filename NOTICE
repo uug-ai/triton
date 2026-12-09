@@ -1,0 +1,22 @@
+triton (model bundle, export scripts and deployment)
+Copyright (c) 2026 Augment Vision
+Licensed under the GNU Affero General Public License v3.0 only (see LICENSE),
+except clients/go, which is licensed under MIT (see clients/go/LICENSE).
+Source: https://github.com/uug-ai/triton
+
+The ghcr.io/uug-ai/triton-models image contains these third-party models:
+
+Ultralytics YOLO weights: yolov8, yolov8_u8, yolo26, yolo26_u8
+  Copyright (c) Ultralytics Inc.
+  License: AGPL-3.0
+  Source: https://github.com/ultralytics/ultralytics (exported at build time
+  with the `ultralytics` version pinned in models/requirements.txt)
+
+plate_detector_u8 (yolo-v9-t-384-license-plates-end2end)
+  From open-image-models, https://github.com/ankandrew/open-image-models
+  License: MIT (as published by that project)
+
+The export scripts also use other Python packages (models/requirements.txt)
+under their own licenses. NVIDIA Triton Inference Server is not included;
+deployments pull the upstream nvcr.io/nvidia/tritonserver image
+(BSD-3-Clause).

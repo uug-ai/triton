@@ -300,3 +300,44 @@ kubectl run triton-detect -n triton --rm -i --restart=Never \
 Use `-model yolo26 -head yolo26` for YOLO26. The sample URL requires cluster
 egress; environments without egress can mount an image and pass `-image`.
 Build the same client locally with `docker build -t triton-detect .`.
+
+## License
+
+This repository is licensed per directory:
+
+| Path | License | Why |
+|---|---|---|
+| everything except `clients/go/` (export scripts in `models/`, `model-repository/`, `deploy/`, `Dockerfile.models`) | [AGPL-3.0-only](LICENSE) | The export scripts use [Ultralytics](https://github.com/ultralytics/ultralytics) (AGPL-3.0), and the YOLOv8/YOLO26 weights in the `triton-models` bundle image come from Ultralytics under AGPL-3.0. |
+| [`clients/go/`](clients/go) | [MIT](clients/go/LICENSE) | Our own dependency-free KServe v2 client. It contains no Ultralytics code, so other services can import it. |
+
+Third-party models in the bundle keep their own licenses:
+
+- `yolov8`, `yolov8_u8`, `yolo26`, `yolo26_u8`: Ultralytics, AGPL-3.0 (an [Ultralytics Enterprise License](https://www.ultralytics.com/license) is the alternative).
+- `plate_detector_u8`: [open-image-models](https://github.com/ankandrew/open-image-models) YOLOv9-t license-plate detector, published under MIT.
+
+Third-party notices are in [NOTICE](NOTICE) and ship in the `triton-models` image under `/licenses/`.
+
+### Where Ultralytics is (and isn't)
+
+Ultralytics code is only used at build time by the export scripts, and the YOLO weights only ship in the `ghcr.io/uug-ai/triton-models` bundle. Triton itself (NVIDIA, BSD-3-Clause), the Go client and the deployment manifests contain no Ultralytics code. Within Kerberos Hub, the YOLO models are only used by the standalone, optional [`hub-pipeline-classifier`](https://github.com/uug-ai/hub-pipeline-classifier) worker, which talks to Triton over HTTP. No other Hub component uses Ultralytics.
+
+### Running the public images
+
+The images are public on ghcr.io and each release is built from the matching public git tag. Running an unmodified image means running exactly that published source. If you change the AGPL-3.0 parts or build a derived image, the AGPL-3.0 obligations apply to your version. `triton-models` images are signed with [Sigstore cosign](https://docs.sigstore.dev/); pin by digest and verify:
+
+```bash
+cosign verify \
+  --certificate-identity-regexp '^https://github\.com/uug-ai/triton/\.github/workflows/models-image\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/uug-ai/triton-models@sha256:<digest>
+```
+
+### Earlier releases
+
+All earlier tags of this repository and all images published before these license files were added are licensed the same way (AGPL-3.0-only, with `clients/go` under MIT).
+
+### No warranty, not part of the Kerberos Hub product license
+
+These components are provided "as is" and without warranty (AGPL-3.0 sections 15 and 16; MIT for `clients/go`). They are not part of the commercially licensed Kerberos Hub product, and that product's license does not cover them. Support, warranties or other commitments only apply when agreed separately in writing.
+
+If you modify the AGPL-3.0 parts and let users interact with them over a network, AGPL-3.0 section 13 requires you to offer them the corresponding source. Every released image is built from the matching public git tag in this repository.

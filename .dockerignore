@@ -6,7 +6,7 @@
 .github/
 deploy/
 *.md
-LICENSE
+# LICENSE stays in the context: Dockerfile.models ships it in the bundle image.
 # local Python export venv + regenerated model weights (Dockerfile.models rebuilds
 # the weights from scratch, so they never need to be in the build context)
 models/.venv/
