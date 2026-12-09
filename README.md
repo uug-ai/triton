@@ -300,3 +300,19 @@ kubectl run triton-detect -n triton --rm -i --restart=Never \
 Use `-model yolo26 -head yolo26` for YOLO26. The sample URL requires cluster
 egress; environments without egress can mount an image and pass `-image`.
 Build the same client locally with `docker build -t triton-detect .`.
+
+## License
+
+This repository is licensed per directory:
+
+| Path | License | Why |
+|---|---|---|
+| everything except `clients/go/` (export scripts in `models/`, `model-repository/`, `deploy/`, `Dockerfile.models`) | [AGPL-3.0-only](LICENSE) | The export scripts use [Ultralytics](https://github.com/ultralytics/ultralytics) (AGPL-3.0), and the YOLOv8/YOLO26 weights in the `triton-models` bundle image come from Ultralytics under AGPL-3.0. |
+| [`clients/go/`](clients/go) | [MIT](clients/go/LICENSE) | Our own dependency-free KServe v2 client. It contains no Ultralytics code, so other services can import it. |
+
+Third-party models in the bundle keep their own licenses:
+
+- `yolov8`, `yolov8_u8`, `yolo26`, `yolo26_u8`: Ultralytics, AGPL-3.0 (an [Ultralytics Enterprise License](https://www.ultralytics.com/license) is the alternative).
+- `plate_detector_u8`: [open-image-models](https://github.com/ankandrew/open-image-models) YOLOv9-t license-plate detector; see that project for its license.
+
+If you modify the AGPL-3.0 parts and let users interact with them over a network, AGPL-3.0 section 13 requires you to offer them the corresponding source. Every released image is built from the matching public git tag in this repository.

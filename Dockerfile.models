@@ -54,6 +54,11 @@ RUN python models/check_model_config.py model-repository/*/
 # busybox gives the initContainer a shell + cp; the image is otherwise just the
 # populated model repository.
 FROM busybox:1.36
+LABEL org.opencontainers.image.source=https://github.com/uug-ai/triton
+# The YOLOv8/YOLO26 weights are Ultralytics models (AGPL-3.0); see README "License".
+# The license sits outside /model-repository so Triton doesn't treat it as a model.
+LABEL org.opencontainers.image.licenses=AGPL-3.0-only
+COPY LICENSE /licenses/LICENSE
 COPY --from=export /build/model-repository /model-repository
 # Default command the initContainer uses: copy the bundle into the mounted volume.
 CMD ["sh", "-c", "cp -a /model-repository/. /models/ && ls -R /models"]
