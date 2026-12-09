@@ -313,7 +313,9 @@ This repository is licensed per directory:
 Third-party models in the bundle keep their own licenses:
 
 - `yolov8`, `yolov8_u8`, `yolo26`, `yolo26_u8`: Ultralytics, AGPL-3.0 (an [Ultralytics Enterprise License](https://www.ultralytics.com/license) is the alternative).
-- `plate_detector_u8`: [open-image-models](https://github.com/ankandrew/open-image-models) YOLOv9-t license-plate detector; see that project for its license.
+- `plate_detector_u8`: [open-image-models](https://github.com/ankandrew/open-image-models) YOLOv9-t license-plate detector, published under MIT.
+
+Third-party notices are in [NOTICE](NOTICE) and ship in the `triton-models` image under `/licenses/`.
 
 ### Where Ultralytics is (and isn't)
 
@@ -329,5 +331,13 @@ cosign verify \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/uug-ai/triton-models@sha256:<digest>
 ```
+
+### Earlier releases
+
+All earlier tags of this repository and all images published before these license files were added are licensed the same way (AGPL-3.0-only, with `clients/go` under MIT).
+
+### No warranty, not part of the Kerberos Hub product license
+
+These components are provided "as is" and without warranty (AGPL-3.0 sections 15 and 16; MIT for `clients/go`). They are not part of the commercially licensed Kerberos Hub product, and that product's license does not cover them. Support, warranties or other commitments only apply when agreed separately in writing.
 
 If you modify the AGPL-3.0 parts and let users interact with them over a network, AGPL-3.0 section 13 requires you to offer them the corresponding source. Every released image is built from the matching public git tag in this repository.
